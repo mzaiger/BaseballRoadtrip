@@ -1,0 +1,23 @@
+season: 2027
+schedule:
+  source: espn
+  refresh_hours: 12
+planner:
+  default_start_city: Chicago, IL
+  default_start_date: 2027-03-25
+  default_days: 22
+  default_teams: 8
+  round_trip: true
+  avoid_repeat_cities: true
+  include_intermediate_cities: true
+  max_detour_minutes: 150
+  max_daily_drive_hours: 9
+required_teams:
+  - Chicago Cubs
+  - Cleveland Guardians
+  - New York Mets
+  - Boston Red Sox
+  - Philadelphia Phillies
+  - Baltimore Orioles
+  - Washington Nationals
+  - Cincinnati Reds
