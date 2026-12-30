@@ -1,0 +1,401 @@
+[
+  {
+    "name": "CoolToday Park",
+    "city": "North Port",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "JetBlue Park at Fenway South",
+    "city": "Fort Myers",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Publix Field at Joker Marchant Stadium",
+    "city": "Lakeland",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Lee Health Sports Complex",
+    "city": "Fort Myers",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "BayCare Ballpark",
+    "city": "Clearwater",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Roger Dean Chevrolet Stadium",
+    "city": "Jupiter",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "CACTI Park of the Palm Beaches",
+    "city": "Palm Beach",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Clover Park",
+    "city": "Port St. Lucie",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Sloan Park",
+    "city": "Mesa",
+    "state": "Arizona",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Goodyear Ballpark",
+    "city": "Goodyear",
+    "state": "Arizona",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Surprise Stadium",
+    "city": "Surprise",
+    "state": "Arizona",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Camelback Ranch - Glendale",
+    "city": "Phoenix",
+    "state": "Arizona",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Scottsdale Stadium",
+    "city": "Scottsdale",
+    "state": "Arizona",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Hohokam Stadium",
+    "city": "Mesa",
+    "state": "Arizona",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Salt River Fields at Talking Stick",
+    "city": "Scottsdale",
+    "state": "Arizona",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Peoria Stadium",
+    "city": "Peoria",
+    "state": "Arizona",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "LECOM Park",
+    "city": "Bradenton",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "TD Ballpark",
+    "city": "Dunedin",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Tempe Diablo Stadium",
+    "city": "Tempe",
+    "state": "Arizona",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Charlotte Sports Park",
+    "city": "Port Charlotte",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Ed Smith Stadium",
+    "city": "Sarasota",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "American Family Fields of Phoenix",
+    "city": "Phoenix",
+    "state": "Arizona",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "George M. Steinbrenner Field",
+    "city": "Tampa",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Las Vegas Ballpark",
+    "city": "Las Vegas",
+    "state": "Nevada",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Oriole Park at Camden Yards",
+    "city": "Baltimore",
+    "state": "Maryland",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Angel Stadium",
+    "city": "Anaheim",
+    "state": "California",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Nationals Park",
+    "city": "Washington",
+    "state": "District of Columbia",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "American Family Field",
+    "city": "Milwaukee",
+    "state": "Wisconsin",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Globe Life Field",
+    "city": "Arlington",
+    "state": "Texas",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Dodger Stadium",
+    "city": "Los Angeles",
+    "state": "California",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Chase Field",
+    "city": "Phoenix",
+    "state": "Arizona",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Oracle Park",
+    "city": "San Francisco",
+    "state": "California",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Citi Field",
+    "city": "Queens",
+    "state": "New York",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Wrigley Field",
+    "city": "Chicago",
+    "state": "Illinois",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Great American Ball Park",
+    "city": "Cincinnati",
+    "state": "Ohio",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Daikin Park",
+    "city": "Houston",
+    "state": "Texas",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Petco Park",
+    "city": "San Diego",
+    "state": "California",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Citizens Bank Park",
+    "city": "Philadelphia",
+    "state": "Pennsylvania",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Busch Stadium",
+    "city": "St. Louis",
+    "state": "Missouri",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "T-Mobile Park",
+    "city": "Seattle",
+    "state": "Washington",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Rogers Centre",
+    "city": "Toronto",
+    "state": "Ontario",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "loanDepot park",
+    "city": "Miami",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Truist Park",
+    "city": "Atlanta",
+    "state": "Georgia",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Kauffman Stadium",
+    "city": "Kansas City",
+    "state": "Missouri",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Rate Field",
+    "city": "Chicago",
+    "state": "Illinois",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Comerica Park",
+    "city": "Detroit",
+    "state": "Michigan",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Yankee Stadium",
+    "city": "Bronx",
+    "state": "New York",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Fenway Park",
+    "city": "Boston",
+    "state": "Massachusetts",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Progressive Field",
+    "city": "Cleveland",
+    "state": "Ohio",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Coors Field",
+    "city": "Denver",
+    "state": "Colorado",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "PNC Park",
+    "city": "Pittsburgh",
+    "state": "Pennsylvania",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Target Field",
+    "city": "Minneapolis",
+    "state": "Minnesota",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Sutter Health Park",
+    "city": "Sacramento",
+    "state": "California",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Tropicana Field",
+    "city": "St. Petersburg",
+    "state": "Florida",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Estadio Alfredo Harp Hel\u00fa",
+    "city": "Mexico City",
+    "state": null,
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Field of Dreams",
+    "city": "Dyersville",
+    "state": "Iowa",
+    "country": null,
+    "address": null
+  },
+  {
+    "name": "Journey Bank Ballpark at Historic Bowman Field",
+    "city": "Williamsport",
+    "state": "Pennsylvania",
+    "country": null,
+    "address": null
+  }
+]
