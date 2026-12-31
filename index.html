@@ -1,15 +1,7 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Baseball Road Trip Planner</title><link rel="stylesheet" href="style.css"></head>
-<body><header><div class="eyebrow">THE BALLPARK LOOP</div><h1>Baseball Road Trip Planner</h1><p>Build a smarter loop. Catch more games. Skip the backtracking.</p></header>
-<main><section class="panel"><h2>Plan your trip</h2><div class="formgrid">
-<label>Starting city<input id="startCity" value="Chicago, IL"></label>
-<label>Start date<input id="startDate" type="date" value="2027-03-25"></label>
-<label>Number of days<input id="days" type="number" min="2" max="30" value="22"></label>
-<label>Teams to visit<input id="teamCount" type="number" min="1" max="30" value="8"></label></div>
-<label class="wide">Required teams <small>(comma-separated; all must be included)</small><textarea id="requiredTeams" rows="3">Chicago Cubs, Cleveland Guardians, New York Mets, Boston Red Sox, Philadelphia Phillies, Baltimore Orioles, Washington Nationals, Cincinnati Reds</textarea></label>
-<div class="actions"><button id="planBtn">Build my road trip</button><label class="filepick">Load schedule JSON<input id="scheduleFile" type="file" accept=".json"></label></div>
-<p class="hint">Load <code>data/schedule.json</code> after running the Python fetcher. The route engine runs in Python; this page renders the generated itinerary JSON.</p></section>
-<section id="results" class="results"><div class="empty">Your itinerary will appear here.</div></section></main>
-<footer>ESPN schedule data · OSRM driving estimates · Google Maps · StubHub search</footer>
-<script src="app.js"></script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Baseball road trip</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body>
+<main><h1>Baseball road trip</h1>
+<p><label>Start <select id="start" autocomplete="off"></select></label> <label>Days <input id="days" type="number" min="2" autocomplete="off"></label> <label>Ballparks <input id="count" type="number" min="1" max="30" autocomplete="off"></label></p>
+<p>Must-see teams (optional)</p><div id="teams"></div>
+<p><button id="go" class="btn">Plan my trip</button></p>
+<section id="out" aria-live="polite"></section></main><script src="app.js"></script></body></html>

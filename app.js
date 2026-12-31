@@ -1,27 +1,88 @@
-let schedule = null;
-const $ = id => document.getElementById(id);
-$("scheduleFile").addEventListener("change", async e => {
-  const f=e.target.files[0]; if(!f)return;
-  schedule=JSON.parse(await f.text()); alert(`Loaded ${schedule.games?.length||0} games. Run the Python route planner to generate an itinerary.`);
-});
-$("planBtn").addEventListener("click",()=>{
-  const file=document.createElement("input");file.type="file";file.accept=".json";
-  file.onchange=async()=>{const f=file.files[0];if(!f)return;const data=JSON.parse(await f.text());render(data)};
-  file.click();
-});
-function render(data){
-  const root=$("results"), stops=data.stops||[];
-  const cities=data.route_cities||[];
-  const origin=encodeURIComponent(cities[0]||data.start_city||"");
-  const destination=encodeURIComponent(cities[cities.length-1]||data.start_city||"");
-  const waypoints=encodeURIComponent(cities.slice(1,-1).join("|"));
-  root.innerHTML=`<div class="summary"><div class="metric"><strong>${data.team_count||stops.length}</strong><span>Ballparks</span></div><div class="metric"><strong>${data.total_drive_miles||0}</strong><span>Approx. miles</span></div><div class="metric"><strong>${data.total_drive_hours||0}h</strong><span>Driving time</span></div><div class="metric"><strong>${data.days||0}</strong><span>Trip days</span></div><div class="metric"><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${origin}&destination=${destination}&waypoints=${waypoints}">Open Google Maps ↗</a></div></div>`;
-  stops.forEach(s=>{
-    const g=s.game||{}, date=s.day||"", home=g.home||{}, away=g.away||{}, venue=g.venue||{};
-    const q=encodeURIComponent(`${home.name||s.team} ${date} baseball tickets`);
-    const el=document.createElement("article");el.className="stop";
-    el.innerHTML=`<div class="number">${s.stop_number}</div><div><h3>${s.team}</h3><p>${s.city} · ${date} · ${away.name||s.opponent||"Opponent TBA"}</p><p>${venue.name||"Stadium"} · ${s.drive_hours} hours / ${s.drive_miles} miles from previous stop</p></div><div class="links"><a target="_blank" rel="noopener" href="https://www.stubhub.com/search/?q=${q}">Find tickets ↗</a>${g.espn_url?`<a target="_blank" rel="noopener" href="${g.espn_url}">ESPN game ↗</a>`:""}</div>`;
-    root.appendChild(el);
-  });
-  const back=document.createElement("p");back.className="hint";back.textContent=`Return leg: ${data.return_drive_hours||0} hours · ${data.return_drive_miles||0} miles to ${data.start_city}`;root.appendChild(back);
+// lat, lon, city
+const PARKS={"Arizona Diamondbacks":[33.45,-112.07,"Phoenix, AZ"],"Athletics":[38.58,-121.51,"Sacramento, CA"],"Atlanta Braves":[33.89,-84.47,"Atlanta, GA"],"Baltimore Orioles":[39.28,-76.62,"Baltimore, MD"],"Boston Red Sox":[42.35,-71.1,"Boston, MA"],"Chicago Cubs":[41.95,-87.66,"Chicago, IL"],"Chicago White Sox":[41.83,-87.63,"Chicago, IL"],"Cincinnati Reds":[39.1,-84.51,"Cincinnati, OH"],"Cleveland Guardians":[41.5,-81.69,"Cleveland, OH"],"Colorado Rockies":[39.76,-104.99,"Denver, CO"],"Detroit Tigers":[42.34,-83.05,"Detroit, MI"],"Houston Astros":[29.76,-95.36,"Houston, TX"],"Kansas City Royals":[39.05,-94.48,"Kansas City, MO"],"Los Angeles Angels":[33.8,-117.88,"Anaheim, CA"],"Los Angeles Dodgers":[34.07,-118.24,"Los Angeles, CA"],"Miami Marlins":[25.78,-80.22,"Miami, FL"],"Milwaukee Brewers":[43.03,-87.97,"Milwaukee, WI"],"Minnesota Twins":[44.98,-93.28,"Minneapolis, MN"],"New York Mets":[40.76,-73.85,"Queens, NY"],"New York Yankees":[40.83,-73.93,"Bronx, NY"],"Philadelphia Phillies":[39.91,-75.17,"Philadelphia, PA"],"Pittsburgh Pirates":[40.45,-80.01,"Pittsburgh, PA"],"San Diego Padres":[32.71,-117.16,"San Diego, CA"],"San Francisco Giants":[37.78,-122.39,"San Francisco, CA"],"Seattle Mariners":[47.59,-122.33,"Seattle, WA"],"St. Louis Cardinals":[38.62,-90.19,"St. Louis, MO"],"Tampa Bay Rays":[27.77,-82.65,"St. Petersburg, FL"],"Texas Rangers":[32.75,-97.08,"Arlington, TX"],"Toronto Blue Jays":[43.64,-79.39,"Toronto, ON"],"Washington Nationals":[38.87,-77.01,"Washington, DC"]};
+const STARTS={"Lincoln, NE":[40.81,-96.7],"Omaha, NE":[41.26,-95.93],"Des Moines, IA":[41.59,-93.62]};
+Object.values(PARKS).forEach(p=>STARTS[p[2]]??=p);
+const miles=(a,b)=>{const r=Math.PI/180;return 7918*1.2*Math.asin(Math.sqrt(Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2))};
+const hrs=(a,b)=>miles(a,b)/60, need=h=>Math.max(1,Math.ceil(h/9)), dayNo=s=>Date.parse(s)/864e5;
+
+function prepare(data,today){
+  const all=data.games.filter(g=>PARKS[g.home.name]), venues={};
+  all.forEach(g=>{const v=venues[g.home.name]??={};v[g.venue.name]=(v[g.venue.name]||0)+1});
+  const home=all.filter(g=>{const v=venues[g.home.name];return v[g.venue.name]===Math.max(...Object.values(v))&&!/Postponed|Canceled/.test(g.status)});
+  let use=home.filter(g=>dayNo(g.date_local)>=today);const sample=!use.length;if(sample)use=home;
+  const byTeam={};use.forEach(g=>(byTeam[g.home.name]??=[]).push({d:dayNo(g.date_local),g}));
+  Object.values(byTeam).forEach(a=>a.sort((x,y)=>x.d-y.d));
+  return{byTeam,sample,first:sample?0:today};
+}
+
+// Beam search: builds the route and the game dates together
+function plan({byTeam,first},start,days,count,req){
+  if(req.some(t=>!byTeam[t]))return null;
+  const S=STARTS[start],teams=Object.keys(byTeam),N=Math.max(count,req.length);
+  let beam=[{at:S,d:null,depart:null,drive:0,mask:0,r:0,path:[]}],best=null;
+  for(let n=1;n<=N;n++){
+    const next=new Map();
+    for(const s of beam)teams.forEach((t,i)=>{
+      if(s.mask&1<<i)return;
+      const isReq=req.includes(t),p=PARKS[t];
+      // optional stops need a spare slot and a city not already on the trip
+      if(!isReq&&(N-s.path.length<=req.length-s.r||[...req,...s.path.map(x=>x.team)].some(o=>miles(PARKS[o],p)<37)))return;
+      const h=hrs(s.at,p),back=hrs(p,S);
+      const games=s.d===null?byTeam[t]:[byTeam[t].find(x=>x.d>=s.d+need(h))].filter(Boolean);
+      for(const{d,g}of games){
+        const depart=s.depart??d-need(h)+1;
+        if(depart<first||d-depart+1+Math.max(N-n,need(back))>days)continue;
+        const x={at:p,last:t,d,depart,drive:s.drive+h,mask:s.mask|1<<i,r:s.r+isReq,path:[...s.path,{team:t,g,d}]};
+        x.score=x.drive+back/2+(d-depart)*3-x.r*25;
+        const key=x.mask+t+depart,old=next.get(key);
+        if(!old||d<old.d||d===old.d&&x.drive<old.drive)next.set(key,x);
+      }
+    });
+    beam=[...next.values()].sort((a,b)=>a.score-b.score).slice(0,3000);
+  }
+  for(const s of beam){const total=s.drive+hrs(s.at,S);if(s.r===req.length&&(!best||total<best.total))best={...s,total}}
+  return best;
+}
+if(typeof module!=="undefined")module.exports={prepare,plan};
+
+if(typeof document!=="undefined"){
+const $=id=>document.getElementById(id),nick=t=>t.replace(/^(Chicago|New York|Los Angeles|San Francisco|San Diego|St\. Louis|Kansas City|Tampa Bay|\S+) /,"");
+const date=d=>new Date(d*864e5).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+$("start").innerHTML='<option value="">Choose a city</option>'+Object.keys(STARTS).map(c=>`<option>${c}</option>`).join("");
+const ready=fetch("data/schedule.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()});
+const chips=logos=>$("teams").innerHTML=Object.keys(PARKS).map(t=>`<label><input type="checkbox" value="${t}" autocomplete="off"><span>${logos[t]?`<img src="${logos[t]}" alt="">`:""}${nick(t)}</span></label>`).join("");
+chips({});
+ready.then(d=>{const l={};d.games.forEach(g=>l[g.home.name]=g.home.logo);const on=picked();chips(l);document.querySelectorAll("#teams input").forEach(i=>i.checked=on.includes(i.value))}).catch(()=>{});
+function picked(){return[...document.querySelectorAll("#teams input:checked")].map(i=>i.value)}
+
+$("go").onclick=async()=>{
+  const out=$("out"),btn=$("go"),start=$("start").value,want=+$("days").value,count=Math.min(30,+$("count").value),req=picked();
+  const missing=[!start&&"a start city",!(want>=2)&&"the number of days (2 or more)",!(count>=1)&&"the number of ballparks"].filter(Boolean);
+  if(missing.length){out.innerHTML=`<p class="warn">Still needed: ${missing.join(", ")}.</p>`;return}
+  btn.disabled=true;out.innerHTML="<p>Finding your route…</p>";
+  try{
+    const data=await ready,info=prepare(data,Math.floor(Date.now()/864e5));
+    await new Promise(r=>setTimeout(r,30));
+    let days=want,trip=null;
+    while(!(trip=plan(info,start,days,count,req))&&days<want+20)days+=2;
+    if(!trip){out.innerHTML="<p>No route fits these choices. Uncheck a far-off team or add days, then plan again.</p>";return}
+    const pts=[STARTS[start],...trip.path.map(s=>PARKS[s.team]),STARTS[start]];
+    let legs=pts.slice(1).map((p,i)=>({h:hrs(pts[i],p),mi:miles(pts[i],p)})),real=false;
+    try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${pts.map(p=>p[1]+","+p[0]).join(";")}?overview=false`,{signal:AbortSignal.timeout(8000)});
+      legs=(await r.json()).routes[0].legs.map(l=>({h:l.duration/3600,mi:l.distance/1609.34}));real=true}catch{}
+    const sum=k=>Math.round(legs.reduce((a,l)=>a+l[k],0));
+    const places=[start,...trip.path.map(s=>`${s.g.venue.name}, ${PARKS[s.team][2]}`),start],maps=[];
+    for(let i=0;i<places.length-1;i+=10){const seg=places.slice(i,i+11);maps.push("https://www.google.com/maps/dir/?"+new URLSearchParams({api:1,travelmode:"driving",origin:seg[0],destination:seg.at(-1),waypoints:seg.slice(1,-1).join("|")}))}
+    const sign=(l,to)=>`<div class="sign"><b>${l.h.toFixed(1)} hours</b> ${Math.round(l.mi)} miles to ${to}${l.h>9?". Split this over "+need(l.h)+" days":""}</div>`;
+    const back=need(legs.at(-1).h),end=trip.d+back;
+    out.innerHTML=(info.sample?`<p class="warn">No upcoming games in the data yet, so this uses past dates as a sample. Run the “Update MLB schedule” action.</p>`:"")
+    +(req.length>count?`<p class="warn">You picked ${req.length} must-see teams, so this trip has ${req.length} ballparks.</p>`:"")
+    +(days>want?`<p class="warn">Your picks didn’t fit in ${want} days, so this trip allows ${days}.</p>`:"")
+    +`<h2>${trip.path.length} ballparks in ${end-trip.depart+1} days</h2><p>${date(trip.depart)} to ${date(end)}. ${sum("h")} hours and ${sum("mi")} miles of driving${real?"":" (estimated)"}.</p>`
+    +maps.map((u,i)=>`<a class="btn" target="_blank" href="${u}">Open in Google Maps${maps.length>1?", part "+(i+1):""}</a> `).join("")
+    +trip.path.map((s,i)=>`${sign(legs[i],PARKS[s.team][2])}<article><img src="${s.g.home.logo}" alt=""><div><small>Day ${s.d-trip.depart+1}, ${date(s.d)}</small><h3>${s.g.away.name} at ${nick(s.team)}</h3><p>${s.g.venue.name}, ${new Date(s.g.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</p><a target="_blank" href="https://www.stubhub.com/secure/search?q=${encodeURIComponent(s.team)}">StubHub: ${nick(s.team)}, ${date(s.d).replace(/, \d{4}$/,"")}</a>${s.g.espn_url?` <a target="_blank" href="${s.g.espn_url}">ESPN</a>`:""}</div></article>`).join("")
+    +sign(legs.at(-1),start+" (home)");
+  }catch(e){console.error(e);out.innerHTML="<p>The schedule didn’t load. Open this page from GitHub Pages, not as a local file, and check that data/schedule.json exists.</p>"}
+  finally{btn.disabled=false}
+};
 }
