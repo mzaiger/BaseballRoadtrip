@@ -53,10 +53,17 @@ ready.then(d=>{const l={};d.games.forEach(g=>l[g.home.name]=g.home.logo);const o
 function picked(){return[...document.querySelectorAll("#teams input:checked")].map(i=>i.value)}
 
 const esc=s=>s.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
-// StubHub Explore, filtered to the ballpark and the game day
-const stubhub=s=>{const p=PARKS[s.team],from=new Date(s.g.date_local+"T00:00").getTime();return"https://www.stubhub.com/explore?"+new URLSearchParams({lat:btoa(p[0]),lon:btoa(p[1]),from,to:from+864e5-1})};
-const icon=(url,site,label)=>`<a class="ico" target="_blank" rel="noopener" href="${esc(url)}" title="${esc(label)}" aria-label="${esc(label)}"><img src="https://www.google.com/s2/favicons?domain=${site}&sz=64" alt="">↗</a>`;
-async function find(q){
+// StubHub search URL matching:
+// https://www.stubhub.com/secure/search?from=0&q=San+Diego+Padres&to=1809147599999&dates=4%2C2027-05-01%2C2027-05-06
+const stubhub = s => {
+  const day = s.g.date_local; // YYYY-MM-DD
+  const to = new Date(`${day}T23:59:59.999`).getTime();
+  const q = encodeURIComponent(s.team).replace(/%20/g, "+");
+  const dates = encodeURIComponent(`4,${day},${day}`);
+  return `https://www.stubhub.com/secure/search?from=0&q=${q}&to=${to}&dates=${dates}`;
+};
+const icon = (url, site, label, text) =>
+  `<a class="ico" target="_blank" rel="noopener" href="${esc(url)}" title="${esc(label)}" aria-label="${esc(label)}"><img src="https://www.google.com/s2/favicons?domain=${site}&sz=64" alt=""><span>${esc(text)}</span> ↗</a>`;async function find(q){
   const get=async name=>((await(await fetch("https://geocoding-api.open-meteo.com/v1/search?"+new URLSearchParams({name,count:100}),{signal:AbortSignal.timeout(8000)})).json()).results||[])
     .filter(c=>["US","CA","MX"].includes(c.country_code)&&c.feature_code?.startsWith("PPL"));
   let hits=await get(q);
