@@ -45,7 +45,6 @@ if(typeof module!=="undefined")module.exports={prepare,plan};
 
 if(typeof document!=="undefined"){
 const $=id=>document.getElementById(id),nick=t=>t.replace(/^(Chicago|New York|Los Angeles|San Francisco|San Diego|St\. Louis|Kansas City|Tampa Bay|\S+) /,"");
-const iso=d=>new Date(d*864e5).toISOString().slice(0,10);
 const date=d=>new Date(d*864e5).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
 const ready=fetch("data/schedule.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()});
 const chips=logos=>$("teams").innerHTML=Object.keys(PARKS).map(t=>`<label><input type="checkbox" value="${t}" autocomplete="off"><span>${logos[t]?`<img src="${logos[t]}" alt="">`:""}${nick(t)}</span></label>`).join("");
@@ -54,9 +53,9 @@ ready.then(d=>{const l={};d.games.forEach(g=>l[g.home.name]=g.home.logo);const o
 function picked(){return[...document.querySelectorAll("#teams input:checked")].map(i=>i.value)}
 
 const esc=s=>s.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
-// StubHub search URL using the itinerary date range:
-// https://www.stubhub.com/secure/search?from=0&q=San+Diego+Padres&to=1809147599999&dates=4%2C2027-05-01%2C2027-05-06
-const stubhub=(s,startDay,endDay)=>{const to=new Date(`${endDay}T23:59:59.999`).getTime(),q=encodeURIComponent(s.team).replace(/%20/g,"+"),dates=encodeURIComponent(`4,${startDay},${endDay}`);return`https://www.stubhub.com/secure/search?from=0&q=${q}&to=${to}&dates=${dates}`};
+// StubHub search URL filtered to the game day only:
+// https://www.stubhub.com/secure/search?from=0&q=San+Diego+Padres&to=1809147599999&dates=4%2C2027-05-01%2C2027-05-01
+const stubhub=s=>{const day=s.g.date_local,to=new Date(`${day}T23:59:59.999`).getTime(),q=encodeURIComponent(s.team).replace(/%20/g,"+"),dates=encodeURIComponent(`4,${day},${day}`);return`https://www.stubhub.com/secure/search?from=0&q=${q}&to=${to}&dates=${dates}`};
 const icon=(url,site,label,text)=>`<a class="ico" target="_blank" rel="noopener" href="${esc(url)}" title="${esc(label)}" aria-label="${esc(label)}"><img src="https://www.google.com/s2/favicons?domain=${site}&sz=64" alt=""><span>${esc(text)}</span> ↗</a>`;
 async function find(q){
   const get=async name=>((await(await fetch("https://geocoding-api.open-meteo.com/v1/search?"+new URLSearchParams({name,count:100}),{signal:AbortSignal.timeout(8000)})).json()).results||[])
@@ -101,13 +100,12 @@ $("go").onclick=async()=>{
     for(let i=0;i<places.length-1;i+=10){const seg=places.slice(i,i+11);maps.push("https://www.google.com/maps/dir/?"+new URLSearchParams({api:1,travelmode:"driving",origin:seg[0],destination:seg.at(-1),waypoints:seg.slice(1,-1).join("|")}))}
     const sign=(l,to)=>`<div class="sign"><b>${l.h.toFixed(1)} hours</b> ${Math.round(l.mi)} miles to ${to}${l.h>9?". Split this over "+need(l.h)+" days":""}</div>`;
     const back=need(legs.at(-1).h),end=trip.d+back;
-    const tripStart=iso(trip.depart),tripEnd=iso(end);
     out.innerHTML=(info.sample?`<p class="warn">No upcoming games in the data yet, so this uses past dates as a sample. Run the “Update MLB schedule” action.</p>`:"")
     +(req.length>count?`<p class="warn">You picked ${req.length} must-see teams, so this trip has ${req.length} ballparks.</p>`:"")
     +(days>want?`<p class="warn">Your picks didn’t fit in ${want} days, so this trip allows ${days}.</p>`:"")
     +`<h2>${trip.path.length} ballparks in ${end-trip.depart+1} days</h2><p>Starting from ${esc(place.name)}. ${date(trip.depart)} to ${date(end)}. ${sum("h")} hours and ${sum("mi")} miles of driving${real?"":" (estimated)"}.</p>`
     +maps.map((u,i)=>`<a class="btn" target="_blank" href="${u}">Open in Google Maps${maps.length>1?", part "+(i+1):""}</a> `).join("")
-    +trip.path.map((s,i)=>`${sign(legs[i],PARKS[s.team][2])}<article><img src="${s.g.home.logo}" alt=""><div><small>Day ${s.d-trip.depart+1}, ${date(s.d)}</small><h3>${s.g.away.name} at ${nick(s.team)}</h3><p>${s.g.venue.name}, ${new Date(s.g.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</p>${icon(stubhub(s,tripStart,tripEnd),"stubhub.com",`StubHub tickets for ${s.team} (${tripStart} to ${tripEnd})`,"View on StubHub")}${s.g.espn_url?icon(s.g.espn_url,"espn.com","ESPN game page","View on ESPN"):""}</div></article>`).join("")
+    +trip.path.map((s,i)=>`${sign(legs[i],PARKS[s.team][2])}<article><img src="${s.g.home.logo}" alt=""><div><small>Day ${s.d-trip.depart+1}, ${date(s.d)}</small><h3>${s.g.away.name} at ${nick(s.team)}</h3><p>${s.g.venue.name}, ${new Date(s.g.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</p>${icon(stubhub(s),"stubhub.com",`StubHub tickets for ${s.team} on ${date(s.d)}`,"View on StubHub")}${s.g.espn_url?icon(s.g.espn_url,"espn.com","ESPN game page","View on ESPN"):""}</div></article>`).join("")
     +sign(legs.at(-1),esc(place.name.split(",")[0])+" (home)");
   }catch(e){console.error(e);out.innerHTML="<p>The schedule didn’t load. Open this page from GitHub Pages, not as a local file, and check that data/schedule.json exists.</p>"}
   finally{btn.disabled=false}
