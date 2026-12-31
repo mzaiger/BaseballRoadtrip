@@ -18,7 +18,7 @@ jobs:
       - run: |
           YEAR=$(date -u +%Y)
           if [ "$(date -u +%-m)" -ge 11 ]; then YEAR=$((YEAR+1)); fi
-          START="$YEAR-03-01"
+          START="$YEAR-02-15"
           END="$YEAR-11-15"
           python scripts/fetch_schedule.py --start "$START" --end "$END"
       - uses: stefanzweifel/git-auto-commit-action@v5
