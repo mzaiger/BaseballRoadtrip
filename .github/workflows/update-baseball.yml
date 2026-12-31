@@ -1,6 +1,8 @@
 name: Update MLB schedule
 on:
   workflow_dispatch:
+  push:
+    paths: ["scripts/**", ".github/workflows/**"]
   schedule:
     - cron: "17 */12 * * *"
 permissions:
@@ -14,10 +16,11 @@ jobs:
         with: {python-version: "3.12"}
       - run: pip install -r requirements.txt
       - run: |
-          START="$(date -u +%Y)-03-01"
-          END="$(date -u +%Y)-11-15"
+          YEAR=$(date -u +%Y)
+          if [ "$(date -u +%-m)" -ge 11 ]; then YEAR=$((YEAR+1)); fi
+          START="$YEAR-03-01"
+          END="$YEAR-11-15"
           python scripts/fetch_schedule.py --start "$START" --end "$END"
-          python scripts/build_site_data.py
       - uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "Update MLB schedule data"
