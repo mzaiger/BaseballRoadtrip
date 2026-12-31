@@ -59,9 +59,21 @@ const $=id=>document.getElementById(id),nick=t=>t.replace(/^(Chicago|New York|Lo
 const iso=d=>new Date(d*864e5).toISOString().slice(0,10);
 const date=d=>new Date(d*864e5).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
 const ready=fetch("data/schedule.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()});
+
+// Cookie helpers (365-day expiration, SameSite=Lax)
+const COOKIE_KEY="mlb_roadtrip_last_run";
+const setCookie=(name,val,days=365)=>{
+  const exp=new Date(Date.now()+days*864e5).toUTCString();
+  document.cookie=`${name}=${encodeURIComponent(JSON.stringify(val))};expires=${exp};path=/;SameSite=Lax`;
+};
+const getCookie=name=>{
+  const m=document.cookie.match(new RegExp("(?:^|; )"+name.replace(/([.$?*|{}()[\]\\/+^])/g,"\\$1")+"=([^;]*)"));
+  if(!m)return null;
+  try{return JSON.parse(decodeURIComponent(m[1]))}catch{return null}
+};
+
 const chips=logos=>$("teams").innerHTML=Object.keys(PARKS).map(t=>`<label><input type="checkbox" value="${t}" autocomplete="off"><span>${logos[t]?`<img src="${logos[t]}" alt="">`:""}${nick(t)}</span></label>`).join("");
 chips({});
-ready.then(d=>{const l={};d.games.forEach(g=>l[g.home.name]=g.home.logo);const on=picked();chips(l);document.querySelectorAll("#teams input").forEach(i=>i.checked=on.includes(i.value))}).catch(()=>{});
 function picked(){return[...document.querySelectorAll("#teams input:checked")].map(i=>i.value)}
 
 const esc=s=>s.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
@@ -89,10 +101,18 @@ $("start").oninput=()=>{
   },300);
 };
 $("start").onkeydown=e=>{if(e.key==="Enter")$("suggest").querySelector("button")?.click()};
-$("go").onclick=async()=>{
-  const out=$("out"),btn=$("go"),place=chosen,want=+$("days").value,count=Math.min(30,+$("count").value),req=picked(),from=$("from").value?dayNo($("from").value):null;
+
+async function runPlan(opts){
+  const out=$("out"),btn=$("go");
+  const place=opts?.place??chosen;
+  const want=opts?.want??+$("days").value;
+  const count=Math.min(30,opts?.count??+$("count").value);
+  const req=opts?.req??picked();
+  const from=opts?.fromStr!==undefined?(opts.fromStr?dayNo(opts.fromStr):null):($("from").value?dayNo($("from").value):null);
+  const fromStr=opts?.fromStr??$("from").value;
   const missing=[!place&&"a start city picked from the suggestions",!(want>=2)&&"the number of days (2 or more)",!(count>=1)&&"the number of ballparks"].filter(Boolean);
   if(missing.length){out.innerHTML=`<p class="warn">Still needed: ${missing.join(", ")}.</p>`;return}
+  setCookie(COOKIE_KEY,{place,want,count,req,fromStr});
   btn.disabled=true;out.innerHTML="<p>Finding your route…</p>";
   try{
     const S=place.at;
@@ -121,5 +141,28 @@ $("go").onclick=async()=>{
     +sign(legs.at(-1),esc(place.name.split(",")[0])+" (home)");
   }catch(e){console.error(e);out.innerHTML="<p>The schedule didn’t load. Open this page from GitHub Pages, not as a local file, and check that data/schedule.json exists.</p>"}
   finally{btn.disabled=false}
-};
+}
+
+$("go").onclick=()=>runPlan();
+
+// Restore last run from cookie on load
+const saved=getCookie(COOKIE_KEY);
+if(saved?.place){
+  chosen=saved.place;
+  $("start").value=saved.place.name||"";
+  if(saved.want)$("days").value=saved.want;
+  if(saved.count)$("count").value=saved.count;
+  if(saved.fromStr!==undefined)$("from").value=saved.fromStr;
+  if(Array.isArray(saved.req)){
+    document.querySelectorAll("#teams input").forEach(i=>i.checked=saved.req.includes(i.value));
+  }
+}
+
+ready.then(d=>{
+  const l={};d.games.forEach(g=>l[g.home.name]=g.home.logo);
+  const on=saved?.req?saved.req:picked();
+  chips(l);
+  document.querySelectorAll("#teams input").forEach(i=>i.checked=on.includes(i.value));
+  if(saved?.place)runPlan(saved);
+}).catch(()=>{});
 }
