@@ -53,19 +53,32 @@ ready.then(d=>{const l={};d.games.forEach(g=>l[g.home.name]=g.home.logo);const o
 function picked(){return[...document.querySelectorAll("#teams input:checked")].map(i=>i.value)}
 
 const esc=s=>s.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
-async function locate(city){
-  const r=await fetch("https://nominatim.openstreetmap.org/search?"+new URLSearchParams({q:city,format:"json",limit:1,countrycodes:"us,ca,mx"}),{signal:AbortSignal.timeout(10000)});
-  const[hit]=await r.json();
-  return{at:[+hit.lat,+hit.lon],name:hit.display_name};
+async function find(q){
+  const get=async name=>((await(await fetch("https://geocoding-api.open-meteo.com/v1/search?"+new URLSearchParams({name,count:100}),{signal:AbortSignal.timeout(8000)})).json()).results||[])
+    .filter(c=>["US","CA","MX"].includes(c.country_code)&&c.feature_code?.startsWith("PPL"));
+  let hits=await get(q);
+  if(!hits.length&&q.includes(","))hits=await get(q.split(",")[0]);
+  return hits.sort((a,b)=>(b.population||0)-(a.population||0)).slice(0,6).map(c=>({at:[c.latitude,c.longitude],name:[c.name,c.admin1,c.country_code].filter(Boolean).join(", ")}));
 }
+let chosen=null,timer;
+$("start").oninput=()=>{
+  const typed=$("start").value,box=$("suggest");
+  chosen=null;box.replaceChildren();clearTimeout(timer);
+  if(typed.trim().length<3)return;
+  timer=setTimeout(async()=>{
+    const hits=await find(typed.trim()).catch(()=>null);
+    if($("start").value!==typed)return;
+    if(!hits?.length){box.textContent=hits?"No city by that name in the US, Canada or Mexico.":"City search didn’t respond. Type another letter to retry.";return}
+    box.replaceChildren(...hits.map(c=>{const b=document.createElement("button");b.type="button";b.textContent=c.name;b.onclick=()=>{chosen=c;$("start").value=c.name;box.replaceChildren()};return b}));
+  },300);
+};
+$("start").onkeydown=e=>{if(e.key==="Enter")$("suggest").querySelector("button")?.click()};
 $("go").onclick=async()=>{
-  const out=$("out"),btn=$("go"),start=$("start").value.trim(),want=+$("days").value,count=Math.min(30,+$("count").value),req=picked(),from=$("from").value?dayNo($("from").value):null;
-  const missing=[!start&&"a start city",!(want>=2)&&"the number of days (2 or more)",!(count>=1)&&"the number of ballparks"].filter(Boolean);
+  const out=$("out"),btn=$("go"),place=chosen,want=+$("days").value,count=Math.min(30,+$("count").value),req=picked(),from=$("from").value?dayNo($("from").value):null;
+  const missing=[!place&&"a start city picked from the suggestions",!(want>=2)&&"the number of days (2 or more)",!(count>=1)&&"the number of ballparks"].filter(Boolean);
   if(missing.length){out.innerHTML=`<p class="warn">Still needed: ${missing.join(", ")}.</p>`;return}
   btn.disabled=true;out.innerHTML="<p>Finding your route…</p>";
   try{
-    const place=await locate(start).catch(()=>null);
-    if(!place){out.innerHTML=`<p class="warn">Couldn’t look up “${esc(start)}”. Add the state, or try again in a minute.</p>`;return}
     const S=place.at;
     const data=await ready,info=prepare(data,dayNo(new Date().toLocaleDateString("en-CA")));
     const ds=Object.values(info.byTeam).flat().map(x=>x.d),lo=Math.min(...ds),hi=Math.max(...ds);
@@ -89,7 +102,7 @@ $("go").onclick=async()=>{
     +`<h2>${trip.path.length} ballparks in ${end-trip.depart+1} days</h2><p>Starting from ${esc(place.name)}. ${date(trip.depart)} to ${date(end)}. ${sum("h")} hours and ${sum("mi")} miles of driving${real?"":" (estimated)"}.</p>`
     +maps.map((u,i)=>`<a class="btn" target="_blank" href="${u}">Open in Google Maps${maps.length>1?", part "+(i+1):""}</a> `).join("")
     +trip.path.map((s,i)=>`${sign(legs[i],PARKS[s.team][2])}<article><img src="${s.g.home.logo}" alt=""><div><small>Day ${s.d-trip.depart+1}, ${date(s.d)}</small><h3>${s.g.away.name} at ${nick(s.team)}</h3><p>${s.g.venue.name}, ${new Date(s.g.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</p><a target="_blank" href="https://www.stubhub.com/secure/search?q=${encodeURIComponent(s.team)}">StubHub: ${nick(s.team)}, ${date(s.d).replace(/, \d{4}$/,"")}</a>${s.g.espn_url?` <a target="_blank" href="${s.g.espn_url}">ESPN</a>`:""}</div></article>`).join("")
-    +sign(legs.at(-1),esc(start)+" (home)");
+    +sign(legs.at(-1),esc(place.name.split(",")[0])+" (home)");
   }catch(e){console.error(e);out.innerHTML="<p>The schedule didn’t load. Open this page from GitHub Pages, not as a local file, and check that data/schedule.json exists.</p>"}
   finally{btn.disabled=false}
 };
