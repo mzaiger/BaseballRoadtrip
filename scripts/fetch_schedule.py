@@ -25,7 +25,8 @@ def fetch_day(session, day):
     payload = response.json()
     games = []
     for event in payload.get("events", []):
-        if (event.get("season") or {}).get("type") in (1, 3):  # skip spring training and playoffs
+        season_type = (event.get("season") or {}).get("type")
+        if season_type == 3:  # keep spring training (1) and regular season (2); skip playoffs (3)
             continue
         comp = (event.get("competitions") or [{}])[0]
         competitors = comp.get("competitors") or []
@@ -42,6 +43,7 @@ def fetch_day(session, day):
             "date_local": day.isoformat(),
             "name": event.get("name"),
             "status": ((event.get("status") or {}).get("type") or {}).get("description"),
+            "season_type": season_type,
             "status_detail": ((event.get("status") or {}).get("type") or {}).get("detail"),
             "home": {"id": ht.get("id"), "name": ht.get("displayName") or ht.get("name"),
                      "abbreviation": ht.get("abbreviation"), "logo": first_logo(ht)},
