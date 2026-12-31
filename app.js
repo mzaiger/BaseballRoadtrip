@@ -1,12 +1,20 @@
 // lat, lon, city
 const PARKS={"Arizona Diamondbacks":[33.45,-112.07,"Phoenix, AZ"],"Athletics":[38.58,-121.51,"Sacramento, CA"],"Atlanta Braves":[33.89,-84.47,"Atlanta, GA"],"Baltimore Orioles":[39.28,-76.62,"Baltimore, MD"],"Boston Red Sox":[42.35,-71.1,"Boston, MA"],"Chicago Cubs":[41.95,-87.66,"Chicago, IL"],"Chicago White Sox":[41.83,-87.63,"Chicago, IL"],"Cincinnati Reds":[39.1,-84.51,"Cincinnati, OH"],"Cleveland Guardians":[41.5,-81.69,"Cleveland, OH"],"Colorado Rockies":[39.76,-104.99,"Denver, CO"],"Detroit Tigers":[42.34,-83.05,"Detroit, MI"],"Houston Astros":[29.76,-95.36,"Houston, TX"],"Kansas City Royals":[39.05,-94.48,"Kansas City, MO"],"Los Angeles Angels":[33.8,-117.88,"Anaheim, CA"],"Los Angeles Dodgers":[34.07,-118.24,"Los Angeles, CA"],"Miami Marlins":[25.78,-80.22,"Miami, FL"],"Milwaukee Brewers":[43.03,-87.97,"Milwaukee, WI"],"Minnesota Twins":[44.98,-93.28,"Minneapolis, MN"],"New York Mets":[40.76,-73.85,"Queens, NY"],"New York Yankees":[40.83,-73.93,"Bronx, NY"],"Philadelphia Phillies":[39.91,-75.17,"Philadelphia, PA"],"Pittsburgh Pirates":[40.45,-80.01,"Pittsburgh, PA"],"San Diego Padres":[32.71,-117.16,"San Diego, CA"],"San Francisco Giants":[37.78,-122.39,"San Francisco, CA"],"Seattle Mariners":[47.59,-122.33,"Seattle, WA"],"St. Louis Cardinals":[38.62,-90.19,"St. Louis, MO"],"Tampa Bay Rays":[27.77,-82.65,"St. Petersburg, FL"],"Texas Rangers":[32.75,-97.08,"Arlington, TX"],"Toronto Blue Jays":[43.64,-79.39,"Toronto, ON"],"Washington Nationals":[38.87,-77.01,"Washington, DC"]};
+// Spring Training home parks (lat, lon, city)
+const ST_PARKS={"Arizona Diamondbacks":[33.545,-111.886,"Scottsdale, AZ"],"Athletics":[33.431,-111.832,"Mesa, AZ"],"Atlanta Braves":[27.043,-82.341,"North Port, FL"],"Baltimore Orioles":[27.348,-82.518,"Sarasota, FL"],"Boston Red Sox":[26.539,-81.763,"Fort Myers, FL"],"Chicago Cubs":[33.432,-111.882,"Mesa, AZ"],"Chicago White Sox":[33.514,-112.296,"Phoenix, AZ"],"Cincinnati Reds":[33.428,-112.392,"Goodyear, AZ"],"Cleveland Guardians":[33.428,-112.392,"Goodyear, AZ"],"Colorado Rockies":[33.545,-111.886,"Scottsdale, AZ"],"Detroit Tigers":[28.075,-81.951,"Lakeland, FL"],"Houston Astros":[26.743,-80.107,"West Palm Beach, FL"],"Kansas City Royals":[33.631,-112.382,"Surprise, AZ"],"Los Angeles Angels":[33.401,-111.950,"Tempe, AZ"],"Los Angeles Dodgers":[33.514,-112.296,"Phoenix, AZ"],"Miami Marlins":[26.892,-80.116,"Jupiter, FL"],"Milwaukee Brewers":[33.512,-112.174,"Phoenix, AZ"],"Minnesota Twins":[26.539,-81.842,"Fort Myers, FL"],"New York Mets":[27.326,-80.405,"Port St. Lucie, FL"],"New York Yankees":[27.980,-82.507,"Tampa, FL"],"Philadelphia Phillies":[27.971,-82.732,"Clearwater, FL"],"Pittsburgh Pirates":[27.486,-82.570,"Bradenton, FL"],"San Diego Padres":[33.631,-112.233,"Peoria, AZ"],"San Francisco Giants":[33.489,-111.920,"Scottsdale, AZ"],"Seattle Mariners":[33.631,-112.233,"Peoria, AZ"],"St. Louis Cardinals":[26.892,-80.116,"Jupiter, FL"],"Tampa Bay Rays":[26.999,-82.182,"Port Charlotte, FL"],"Texas Rangers":[33.631,-112.382,"Surprise, AZ"],"Toronto Blue Jays":[28.004,-82.787,"Dunedin, FL"],"Washington Nationals":[26.743,-80.107,"West Palm Beach, FL"]};
+const getPark=(team,g)=>g?.season_type===1&&ST_PARKS[team]?ST_PARKS[team]:PARKS[team];
 const miles=(a,b)=>{const r=Math.PI/180;return 7918*1.2*Math.asin(Math.sqrt(Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2))};
 const hrs=(a,b)=>miles(a,b)/60, need=h=>Math.max(1,Math.ceil(h/9)), dayNo=s=>Date.parse(s)/864e5;
 
 function prepare(data,today){
   const all=data.games.filter(g=>PARKS[g.home.name]), venues={};
-  all.forEach(g=>{const v=venues[g.home.name]??={};v[g.venue.name]=(v[g.venue.name]||0)+1});
-  const home=all.filter(g=>{const v=venues[g.home.name];return v[g.venue.name]===Math.max(...Object.values(v))&&!/Postponed|Canceled/.test(g.status)});
+  all.filter(g=>g.season_type!==1).forEach(g=>{const v=venues[g.home.name]??={};v[g.venue.name]=(v[g.venue.name]||0)+1});
+  const home=all.filter(g=>{
+    if(/Postponed|Canceled/.test(g.status))return false;
+    if(g.season_type===1)return true;
+    const v=venues[g.home.name];
+    return v&&v[g.venue.name]===Math.max(...Object.values(v));
+  });
   let use=home.filter(g=>dayNo(g.date_local)>=today);const sample=!use.length;if(sample)use=home;
   const byTeam={};use.forEach(g=>(byTeam[g.home.name]??=[]).push({d:dayNo(g.date_local),g}));
   Object.values(byTeam).forEach(a=>a.sort((x,y)=>x.d-y.d));
@@ -22,12 +30,15 @@ function plan({byTeam,first},S,days,count,req,from){
     const next=new Map();
     for(const s of beam)teams.forEach((t,i)=>{
       if(s.mask&1<<i)return;
-      const isReq=req.includes(t),p=PARKS[t];
+      const isReq=req.includes(t);
       // optional stops need a spare slot and a city not already on the trip
-      if(!isReq&&(N-s.path.length<=req.length-s.r||[...req,...s.path.map(x=>x.team)].some(o=>miles(PARKS[o],p)<37)))return;
-      const h=hrs(s.at,p),back=hrs(p,S);
-      const games=s.d===null?byTeam[t]:[byTeam[t].find(x=>x.d>=s.d+need(h))].filter(Boolean);
+      if(!isReq&&(N-s.path.length<=req.length-s.r))return;
+      const startGames=s.d===null?byTeam[t]:byTeam[t].filter(x=>x.d>=s.d+need(hrs(s.at,getPark(t,x.g))));
+      const games=s.d===null?startGames:startGames.slice(0,1);
       for(const{d,g}of games){
+        const p=getPark(t,g);
+        if(!isReq&&[...req.map(o=>getPark(o,null)),...s.path.map(x=>getPark(x.team,x.g))].some(op=>miles(op,p)<37))continue;
+        const h=hrs(s.at,p),back=hrs(p,S);
         const depart=from??s.depart??d-need(h)+1;
         if(depart<first||s.d===null&&d<depart+need(h)-1||d-depart+1+Math.max(N-n,need(back))>days)continue;
         const x={at:p,last:t,d,depart,drive:s.drive+h,mask:s.mask|1<<i,r:s.r+isReq,path:[...s.path,{team:t,g,d}]};
@@ -92,12 +103,12 @@ $("go").onclick=async()=>{
     let days=want,trip=null;
     while(!(trip=plan(info,S,days,count,req,from))&&days<want+20)days+=2;
     if(!trip){out.innerHTML="<p>No route fits these choices. Uncheck a far-off team, add days or change the start date, then plan again.</p>";return}
-    const pts=[S,...trip.path.map(s=>PARKS[s.team]),S];
+    const pts=[S,...trip.path.map(s=>getPark(s.team,s.g)),S];
     let legs=pts.slice(1).map((p,i)=>({h:hrs(pts[i],p),mi:miles(pts[i],p)})),real=false;
     try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${pts.map(p=>p[1]+","+p[0]).join(";")}?overview=false`,{signal:AbortSignal.timeout(8000)});
       legs=(await r.json()).routes[0].legs.map(l=>({h:l.duration/3600,mi:l.distance/1609.34}));real=true}catch{}
     const sum=k=>Math.round(legs.reduce((a,l)=>a+l[k],0));
-    const places=[place.name,...trip.path.map(s=>`${s.g.venue.name}, ${PARKS[s.team][2]}`),place.name],maps=[];
+    const places=[place.name,...trip.path.map(s=>`${s.g.venue.name}, ${getPark(s.team,s.g)[2]}`),place.name],maps=[];
     for(let i=0;i<places.length-1;i+=10){const seg=places.slice(i,i+11);maps.push("https://www.google.com/maps/dir/?"+new URLSearchParams({api:1,travelmode:"driving",origin:seg[0],destination:seg.at(-1),waypoints:seg.slice(1,-1).join("|")}))}
     const sign=(l,to)=>`<div class="sign"><b>${l.h.toFixed(1)} hours</b> ${Math.round(l.mi)} miles to ${to}${l.h>9?". Split this over "+need(l.h)+" days":""}</div>`;
     const back=need(legs.at(-1).h),end=trip.d+back;
@@ -106,7 +117,7 @@ $("go").onclick=async()=>{
     +(days>want?`<p class="warn">Your picks didn’t fit in ${want} days, so this trip allows ${days}.</p>`:"")
     +`<h2>${trip.path.length} ballparks in ${end-trip.depart+1} days</h2><p>Starting from ${esc(place.name)}. ${date(trip.depart)} to ${date(end)}. ${sum("h")} hours and ${sum("mi")} miles of driving${real?"":" (estimated)"}.</p>`
     +maps.map((u,i)=>`<a class="btn" target="_blank" href="${u}">Open in Google Maps${maps.length>1?", part "+(i+1):""}</a> `).join("")
-    +trip.path.map((s,i)=>`${sign(legs[i],PARKS[s.team][2])}<article><img src="${s.g.home.logo}" alt=""><div><small>Day ${s.d-trip.depart+1}, ${date(s.d)}</small><h3>${s.g.away.name} at ${nick(s.team)}</h3><p>${s.g.venue.name}, ${new Date(s.g.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</p>${icon(stubhub(s),"stubhub.com",`StubHub tickets for ${s.team} on ${date(s.d)}`,"View on StubHub")}${s.g.espn_url?icon(s.g.espn_url,"espn.com","ESPN game page","View on ESPN"):""}</div></article>`).join("")
+    +trip.path.map((s,i)=>`${sign(legs[i],getPark(s.team,s.g)[2])}<article><img src="${s.g.home.logo}" alt=""><div><small>Day ${s.d-trip.depart+1}, ${date(s.d)}${s.g.season_type===1?" · Spring Training":""}</small><h3>${s.g.away.name} at ${nick(s.team)}</h3><p>${s.g.venue.name}, ${new Date(s.g.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",timeZoneName:"short"})}</p>${icon(stubhub(s),"stubhub.com",`StubHub tickets for ${s.team} on ${date(s.d)}`,"View on StubHub")}${s.g.espn_url?icon(s.g.espn_url,"espn.com","ESPN game page","View on ESPN"):""}</div></article>`).join("")
     +sign(legs.at(-1),esc(place.name.split(",")[0])+" (home)");
   }catch(e){console.error(e);out.innerHTML="<p>The schedule didn’t load. Open this page from GitHub Pages, not as a local file, and check that data/schedule.json exists.</p>"}
   finally{btn.disabled=false}
