@@ -4,7 +4,7 @@
 main{max-width:640px;margin:auto;padding:24px 16px}h1{font-weight:900;font-size:2.2rem;margin:0 0 16px}h3{margin:0}a{color:var(--link)}
 .btn{display:inline-block;background:#ffc72c;color:#171300;border:0;border-radius:8px;padding:12px 22px;font:900 1.1rem Overpass,system-ui,sans-serif;text-decoration:none;cursor:pointer;margin-bottom:8px}
 button.btn{width:100%}button:disabled{opacity:.6}details{margin:8px 0 20px}summary{cursor:pointer}
-select,input[type=number]{font:inherit;padding:6px}input[type=number]{width:70px}
+input{font:inherit;padding:6px}input[type=number]{width:70px}
 #teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}#teams label{cursor:pointer}#teams input{position:absolute;opacity:0}
 #teams span{display:flex;align-items:center;gap:6px;background:var(--card);border:2px solid transparent;border-radius:8px;padding:5px;font-size:.85rem}
 #teams :checked+span{border-color:var(--sign);font-weight:700}#teams :focus-visible+span{outline:3px solid #ffc72c}#teams img{width:24px}

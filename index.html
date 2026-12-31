@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Baseball road trip</title>
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body>
 <main><h1>Baseball road trip</h1>
-<p><label>Start <select id="start" autocomplete="off"></select></label> <label>Days <input id="days" type="number" min="2" autocomplete="off"></label> <label>Ballparks <input id="count" type="number" min="1" max="30" autocomplete="off"></label></p>
+<p><label>Start city <input id="start" type="text" placeholder="City, state" autocomplete="off"></label> <label>Start date (optional) <input id="from" type="date" autocomplete="off"></label> <label>Days <input id="days" type="number" min="2" autocomplete="off"></label> <label>Ballparks <input id="count" type="number" min="1" max="30" autocomplete="off"></label></p>
 <p>Must-see teams (optional)</p><div id="teams"></div>
 <p><button id="go" class="btn">Plan my trip</button></p>
-<section id="out" aria-live="polite"></section></main><script src="app.js"></script></body></html>
+<section id="out" aria-live="polite"></section><p><small>City lookup © OpenStreetMap contributors</small></p></main><script src="app.js"></script></body></html>
